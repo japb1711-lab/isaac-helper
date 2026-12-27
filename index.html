@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diario del sótano: compañero de Isaac</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1512 repeating-linear-gradient(45deg,#0002 0 12px,#fff01 12px 24px);color:#2a1a10;font:16px Nunito,system-ui,sans-serif}
+h1,h2,h3,button,.px{font-family:Silkscreen,monospace}h1{color:#e8d8b0;text-align:center;font-size:22px}h3{margin:4px 0;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}main{max-width:1000px;margin:auto;padding:10px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+section{background:#e8d8b0;border:3px solid #2a1a10;border-radius:5px 12px 4px 10px;padding:12px}
+button,select,input,textarea{font-size:13px;padding:6px;border:2px solid #2a1a10;background:#fff8e4;color:#2a1a10;max-width:100%}button{cursor:pointer}.on{background:#8b1e1e;color:#fff}
+select,input,textarea{width:100%;margin:3px 0}
+.it{display:flex;gap:8px;align-items:center;border:2px solid #2a1a10;border-left-width:8px;padding:5px;margin:5px 0;background:#f4e8c8}.it div{flex:1}.it img{width:36px;height:36px;image-rendering:pixelated}
+.q0{border-color:#777}.q1{border-color:#3d7a3d}.q2{border-color:#2c5d9e}.q3{border-color:#7b3fa0}.q4{border-color:#c99700;box-shadow:0 0 7px #c99700}
+.note{background:#ffe96b;padding:8px;margin:6px 0;transform:rotate(-.6deg);box-shadow:2px 3px #0006}.bad{background:#ffb0a0}
+progress{width:100%;accent-color:#8b1e1e}.big{font:42px Silkscreen,monospace;text-align:center;color:#8b1e1e}small{display:block}.marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.mark{background:#ffe96b;box-shadow:2px 3px #0006;font-size:10px}.mark small{font-family:Nunito,sans-serif}.mark.sel{outline:4px solid #8b1e1e;transform:rotate(-2deg)}
+</style></head><body>
+<h1>Diario del sótano</h1><nav id="nav"></nav><main id="app"></main>
+<script>
+"use strict";
+// id|tipo|EN|ES|calidad(?=verificar)|pool|stats: d=daño+ f=daño plano m=mult t=lágrimas x=mult cadencia s=vel l=suerte h=corazón|flags|efecto
+const RAW=`1|p|The Sad Onion|La cebolla triste|3|Treasure|t.7||Sube la cadencia.
+3|p|Spoon Bender|Doblacucharas|3|Treasure||homing|Lágrimas teledirigidas.
+4|p|Cricket's Head|Cabeza de Cricket|4|Treasure|d.5 m1.5||Gran subida de daño.
+7|p|Blood of the Martyr|Sangre del mártir|3|Devil,Treasure|d1||Daño arriba.
+12|p|Magic Mushroom|Champiñón mágico|4|Secret,Treasure|d.3 m1.5 s.3 h1||Sube casi todo y curación completa.
+20|p|Transcendence|Trascendencia|3?|Angel||flight|Vuelo.
+51|p|Pentagram|Pentagrama|3?|Devil|d1||Daño y más opción de tratos.
+52|p|Dr. Fetus|Dr. Feto|3?|Treasure|x.4|explosive|Disparas bombas.
+58|a|Book of Shadows|Libro de las sombras|3?|Library||shield|Escudo temporal.
+68|p|Technology|Tecnología|3?|Treasure||laser|Láser en vez de lágrimas.
+81|p|Dead Cat|Gato muerto|3?|Devil,Curse|||9 vidas, deja 1 contenedor.
+105|a|The D6|El D6|4|Treasure||reroll|Cambia ítems de pedestal.
+108|p|The Wafer|La hostia|3?|Angel||shield|Reduce el daño recibido.
+114|p|Mom's Knife|Cuchillo de mamá|4|Treasure||knife,pierce|Cuchillo que atraviesa.
+118|p|Brimstone|Azufre|4|Devil|x.33|brim,pierce|Rayo de sangre cargado.
+149|p|Ipecac|Ipecacuana|3|Treasure|f40 x.45|explosive|Lágrimas explosivas en arco, gran daño plano.
+153|p|Mutant Spider|Araña mutante|4|Treasure|x.42||Disparo cuádruple.
+168|p|Epic Fetus|Feto épico|4|Secret||explosive|Misiles dirigidos.
+169|p|Polyphemus|Polifemo|4|Treasure|f4 m2 x.42||Una lágrima enorme.
+182|p|Sacred Heart|Corazón Sagrado|4|Angel|d1 m2.3 t-.4 h1|homing|Teledirigidas, curación completa y x2.3.
+223|p|Pyromaniac|Pirómano|2?|Shop,Secret||noexplode|Las explosiones curan y no dañan.
+230|p|Abaddon|Abadón|3?|Devil|d1.5 s.2||Cambia rojos por corazones negros.
+304|p|Libra|Libra|2?|Treasure||balance|Equilibra estadísticas.
+313|p|Holy Mantle|Manto sagrado|4|Angel||shield|Bloquea un golpe por sala.
+330|p|Soy Milk|Leche de soja|2?|Treasure|m.2 x5.5|uncap|Muchísima cadencia, poco daño.
+331|p|Godhead|Divinidad|4|Angel|d.5 t-.3|homing|Aura de daño y teledirigidas.
+360|p|Incubus|Íncubo|4?|Angel,Devil||familiar|Familiar que copia tus lágrimas.
+375|p|Host Hat|Sombrero Host|2?|Treasure||noexplode|Inmunidad a explosiones.
+395|p|Tech X|Tecnología X|4?|Treasure||laser,pierce|Anillos láser cargados.
+489|a|D Infinity|D infinito|4?|Secret||reroll|Imita distintos dados.
+562|p|Rock Bottom|Tocar fondo|4?|Secret||lock|Las estadísticas no vuelven a bajar.
+581|p|Psy Fly|Mosca psíquica|3?|Treasure||shield,familiar|Desvía proyectiles.
+691|p|Sacred Orb|Orbe sagrado|4|Angel||reroll|Evita ítems de baja calidad.
+723|a|Spindown Dice|Dado descendente|4?|Secret||reroll|Resta 1 al ID del ítem.
+210|p|Gnawed Leaf|Hoja roída|1?|Treasure||shield|Quieto te vuelves invulnerable.
+205|a|Sharp Plug|Enchufe afilado|2?|Shop|||Pagas vida para recargar el activo.
+5|p|My Reflection|Mi reflejo|1?|Treasure|||Lágrimas bumerán.
+232|p|Stop Watch|Cronómetro|2?|Shop||shield|Ralentiza enemigos tras recibir daño.
+39|t|Cancer|Cáncer|3?|Trinket|t1|uncap|Sube la cadencia.`;
+function parse(l){const[id,t,en,es,q,pool,st,fl,sum]=l.split('|');const stats={};(st||'').split(' ').filter(Boolean).forEach(s=>stats[{d:'damageUp',f:'damageFlat',m:'damageMult',t:'tearsFlat',x:'fireMult',s:'speed',l:'luck',h:'hpRed'}[s[0]]]=+s.slice(1));
+return{id:+id,type:{p:'passive',a:'active',t:'trinket'}[t],nameEn:en,nameEs:es,quality:parseInt(q),pools:pool.toLowerCase().split(','),stats,flags:fl?fl.split(','):[],summaryEs:sum,notesEs:'',powerScore:parseInt(q)*7,spriteSlug:en.replace(/ /g,'_'),tags:[],needsVerification:q.includes('?')}}
+// nombre|salud (r rojo,s alma,b negro,o hueso,c moneda)|vel|lágrimas|xCadencia|dañoBase|xDaño|rango|vtiro|suerte|inicial|regla
+const CH=`Isaac|3r|1|0|1|3.5|1|6.5|1|0|D6 (desbloqueable), 1 bomba|
+Magdalene|4r|.85|0|1|3.5|1|6.5|1|0|Yum Heart; píldora Full Health (desbl.)|
+Cain|2r|1.3|0|1|3.5|1.2|4.5|1|1|Lucky Foot, 1 llave; Paper Clip (desbl.)|Suerte incluye Lucky Foot.
+Judas|1r|1|0|1|3.5|1.35|6.5|1|0|Book of Belial, 3 monedas|
+???|3s|1.1|0|1|3.5|1.05|6.5|1|0|The Poop|No usa contenedores rojos: se vuelven de alma.
+Eve|2r|1.23|0|1|3.5|.75|6.5|1|0|Whore of Babylon, Dead Bird; Razor Blade (desbl.)|Multiplicador x1 con 1 corazón rojo o menos.
+Samson|3r|1.1|-.1|1|3.5|1|5|1.31|0|Bloody Lust; Child's Heart (desbl.)|
+Azazel|3b|1.25|.5|.267|3.5|1.5|4.5|1|0|Brimstone corto, vuelo|Vuelo y Brimstone corto.
+Lazarus|3r|1|0|1|3.5|1|4.5|1|-1|Anemic; 1 píldora|
+Eden|2r1s|1|0|1|3.5|1|6.5|1|0|Activo, pasivo y extras al azar|Aleatorio: se muestran valores medios; ajusta a mano.
+The Lost||1|0|1|3.5|1|6.5|1|0|Eternal D6, Holy Mantle (desbl.), vuelo, espectrales|Sin corazones; se asume Mantle desbloqueado. Tratos con el Diablo gratis.
+Lilith|1r2b|1|0|1|3.5|1|6.5|1|0|Incubus, Cambion Conception, Box of Friends|Dispara desde Incubus.
+Keeper|2c|.9|-1.9|1|3.5|1.2|6.5|1|-2|Wooden Nickel; Store Key (desbl.)|Monedas: máximo 3 contenedores. Disparo triple.
+Apollyon|2r|1|0|1|3.5|1|6.5|1|0|Void|
+The Forgotten|2o1s|1|0|.5|3.5|1.5|6.5|1|0|Mazo de hueso|Alternas entre hueso y alma.
+Bethany|3r|1|0|1|3.5|1|6.5|1|0|Book of Virtues, 4 cargas de alma|Los corazones de alma son cargas.
+Jacob & Esau|3r|1|.277|1|2.75|1|5|1.15|1|Sin ítems|Cifras de Jacob. Esau: 1 rojo + 1 alma, daño 3.75, lágrimas -0.1, rango 8, tiro .85, suerte -1.
+Tainted Isaac|3r|1|0|1|3.5|1|6.5|1|0|Sin ítems|Máximo 8 pasivos.
+Tainted Magdalene|4r|1|0|1|3.5|.75|6.5|1|0|Yum Heart|Los corazones por encima de 2 se drenan.
+Tainted Cain|2r|1.3|0|1|3.5|1.2|4.5|1|0|Bag of Crafting|No recoge ítems normalmente: se fabrican.
+Tainted Judas|2b|1.23|0|1|3.5|1|4.5|1|0|Dark Arts|
+Tainted ???|3s|.9|-.35|1|3.5|1|6.5|1|0|Hold|Usa cacas como hechizos.
+Tainted Eve|2r|1|-.5|.66|3.5|1.2|6.5|1|0|Sumptorium|
+Tainted Samson|3r|1|-.1|1|3.5|1|5|1|0|Berserk!|
+Tainted Azazel|3b|1|0|.333|3.5|1.5|6.5|1|0|Hemoptysis|Vuelo, Brimstone corto y estornudo.
+Tainted Lazarus|3r|1|0|1|3.5|1|4.5|1|0|Flip|Forma muerta: x1.5 daño, velocidad .9, suerte -2.
+Tainted Eden|2r1s|1|0|1|3.5|1|6.5|1|0|Al azar|Cambia ítems al recibir daño.
+Tainted Lost||1|0|1|3.5|1.3|6.5|1|0|Vuelo, espectrales|Sin corazones ni Mantle innato; las Holy Cards lo dan. Tratos gratis.
+Tainted Lilith|1r2b|.85|0|1|3.5|1|6.5|1|0|Gello|No dispara lágrimas: ataca con el feto Gello. El DPS es aproximado.
+Tainted Keeper|2c|1|-2.2|1|3.5|1|6.5|1|-2|Sin ítems|Vida en monedas. Disparo múltiple y tienda en cada piso.
+Tainted Apollyon|2r|1|-.5|1|3.5|1|6.5|1|0|Abyss|
+Tainted Forgotten|3s|1|0|.5|3.5|1.5|6.5|1|0|Recall|Controlas el alma y lanzas al esqueleto.
+Tainted Bethany|3r|1|0|1|3.5|1|6.5|1|0|Lemegeton, 6 cargas de sangre|Los corazones rojos son cargas de sangre.
+Tainted Jacob|3r|1|.277|1|2.75|1|6.5|1|0|Anima Sola|Dark Esau te persigue.`.split('\n').map(l=>{const[n,hp,s,t,x,bd,m,rg,sh,lk,start,rule]=l.split('|');return{n,hp,s:+s,t:+t,x:+x,bd:+bd,m:+m,rg:+rg,sh:+sh,l:+lk,start,rule}});
+// Fórmula del juego para lágrimas (incluye valores negativos)
+const rate=t=>30/(1+(t>=0?16-6*Math.sqrt(t*1.3+1):t>-.77?16-6*Math.sqrt(t*1.3+1)-6*t:16-6*t));
+// Pixel-art 8x8: un byte por fila
+const px=(hex,col,title='',s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 8 8" shape-rendering="crispEdges" role="img"><title>${title}</title>${hex.split(' ').map((b,y)=>[...parseInt(b,16).toString(2).padStart(8,'0')].map((v,x)=>+v?`<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`:'').join('')).join('')}</svg>`;
+const HT='66 FF FF FF 7E 3C 18 00',HEART={r:[HT,'#c4161c','Rojo'],s:[HT,'#5b86c9','Alma'],b:[HT,'#222','Negro'],o:['C3 FF 7E 3C 3C 7E FF C3','#a89c7c','Hueso'],c:['3C 7E E7 DF DF E7 7E 3C','#b8860b','Moneda'],x:['66 EF DF EF 76 3C 18 00','#666','Roto'],m:['FF E7 81 E7 E7 7E 3C 18','#2e7fc1','Holy Mantle']};
+const hearts=(k,n)=>px(HEART[k][0],HEART[k][1],HEART[k][2]).repeat(Math.max(0,n));
+const ICON={Mom:['38 38 38 38 3C 7F 7F 55','#7a3b2e','Pisotones'],"Mom's Heart / It Lives":[HT,'#a3324a','Invocaciones'],Isaac:['3C 7E DB DB FF C3 7E 3C','#b87a5a','Patrones de luz'],Satan:['81 C3 FF DB FF 7E 3C 18','#8b1e1e','Ráfagas'],'??? (Blue Baby)':['3C 7E DB FF E7 FF 7E 24','#3f6fae','Esquiva'],'The Lamb':['00 C3 FF 7E 5A 7E 3C 18','#4a3b33','Presión sostenida'],Hush:['3C 7E A5 FF C3 FF 7E 3C','#4d7c9c','Damage Scaling'],'Mega Satan':['C3 E7 FF 99 FF DB 7E 24','#511','Maratón multi-fase'],Delirium:['AA 7D D6 FF BB 7E 5A A5','#333','Telefrag'],Mother:['18 3C 7E DB FF BD A5 42','#5c6b2f','Espacio cerrado'],'The Beast':['81 C3 7E DB FF A5 7E 42','#6b2410','Maratón multi-fase']};
+const FL=['Basement/Cellar/Burning I','Basement/Cellar/Burning II','Downpour/Dross I','Downpour/Dross II','Caves/Catacombs/Flooded I','Caves/Catacombs/Flooded II','Mines/Ashpit I','Mines/Ashpit II','Depths/Necropolis/Dank I','Depths/Necropolis/Dank II','Mausoleum/Gehenna I','Mausoleum/Gehenna II','Womb/Utero/Scarred I','Womb/Utero/Scarred II','Corpse I','Corpse II','Cathedral/Sheol','Chest/Dark Room','The Void','Home (Ascent)'];
+const FP=[1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,10];
+// jefe: pesos DPS, supervivencia, movilidad, utilidad; consejo
+const B={Mom:[4,3,2,1,'Vigila las sombras de los pisotones.'],"Mom's Heart / It Lives":[4,3,2,1,'Despeja invocaciones.'],Isaac:[4,3,2,1,'Quédate en los huecos de la luz.'],Satan:[4,3,2,1,'No te pegues a la pared del azufre.'],'??? (Blue Baby)':[4,3,2,1,'Prioriza esquivar.'],'The Lamb':[4,3,2,1,'El daño sostenido acorta el riesgo.'],Hush:[4,3,2,1,'Su armadura frena los picos: cadencia, homing y escudos.'],'Mega Satan':[3,4,1,2,'Maratón: resistencia y control de área.'],Delirium:[2,4,3,1,'Riesgo de telefrag: velocidad y defensa.'],Mother:[3,2,4,1,'Espacio estrecho: precisión y esquiva.'],'The Beast':[4,4,1,1,'DPS sostenido y defensa a distancia.']};
+const SY=[[[118,3],1,'El rayo persigue a los enemigos.'],[[149,223],1,'Ipecac deja de dañarte y además te cura.'],[[149,375],1,'Explosiones sin riesgo.'],[[562,330],1,'Rock Bottom puede fijar la cadencia máxima; verifica el orden de recogida.'],[[210,360],1,'Quieto e invulnerable mientras Incubus dispara.'],[[205,108],1,'Menor daño recibido facilita recargas.'],[[118,153],1,'Varios rayos a la vez.'],[[118,4],1,'Azufre con mucho más daño.'],[[182,4],1,'x2.3 y x1.5 sí se multiplican.'],[[182,12],1,'x2.3 y x1.5 sí se multiplican.'],[[168,223],1,'Misiles sin autodaño.'],[[52,223],1,'Bombas que curan.'],[[52,375],1,'Bombas sin autodaño.'],[[114,3],1,'El cuchillo corrige su trayectoria.'],[[395,3],1,'Anillos teledirigidos.'],[[68,3],1,'Láser curvo.'],[[169,3],1,'Lágrima gigante que no falla.'],[[313,210],1,'Dos capas de defensa.'],[[313,108],1,'Escudo y reducción de daño.'],[[105,691],1,'Rerolls filtrando mala calidad.'],[[489,691],1,'Rerolls flexibles y de calidad.'],[[331,360],1,'Aura duplicada en parte por el familiar.'],[[153,3],1,'Cobertura casi total.'],[[149,5],0,'Las bombas vuelven hacia ti.'],[[52,5],0,'El bumerán puede traer la explosión de vuelta.'],[[149,330],0,'Muchas explosiones junto a ti: cuidado.'],[[81,12],0,'Dead Cat reduce tu vida roja.'],[[81,182],0,'Dead Cat reduce tu vida roja.'],[[149,0],0,'Explosiones sin inmunidad: no dispares pegado.'],[[52,0],0,'Explosiones sin inmunidad: no dispares pegado.']];
+const $=id=>document.getElementById(id),load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const BASE=RAW.split('\n').map(parse),key=i=>i.type==='trinket'?'t'+i.id:'c'+i.id;
+let DB,extra=load('isx',[]),run=load('isr',{c:0,f:0,b:'Delirium',items:[],hearts:0,dmg:0,tears:0,speed:0}),tab=0,q='',fq='',ft='',fp='',sound=false,ac;
+function build(){const m=new Map();BASE.concat(extra).forEach(i=>m.set(key(i),i));DB=[...m.values()]}
+function valid(i){return i&&Number.isInteger(i.id)&&['passive','active','trinket','consumable'].includes(i.type)&&typeof i.nameEn==='string'&&Array.isArray(i.pools)&&Array.isArray(i.flags)&&i.stats&&typeof i.stats==='object'&&i.quality>=0&&i.quality<=4}
+// Capas: local > URL (window.SPRITE_URL) > emblema SVG
+const emblem=e=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="${['#777','#3d7a3d','#2c5d9e','#7b3fa0','#c99700'][e.quality]||'#777'}" d="M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2z"/><text x="8" y="11" font-size="6" text-anchor="middle" fill="#fff">${esc(e.nameEn.slice(0,2))}</text></svg>`);
+function getSpriteUrl(e,n=0){return[`./sprites/items/${key(e)}.png`,`https://bindingofisaacrebirth.wiki.gg/wiki/Special:FilePath/${e.type==='trinket'?'Trinket':'Collectible'}_${encodeURIComponent(e.spriteSlug||e.nameEn)}_icon.png`][n]||emblem(e)}
+window.fallback=(img,k,n)=>{img.onerror=n<2?()=>fallback(img,k,n+1):null;img.src=getSpriteUrl(DB.find(i=>key(i)===k),n)};
+const card=(i,btn)=>`<div class="it q${i.quality}"><img alt="" src="${esc(getSpriteUrl(i))}" onerror="fallback(this,'${key(i).replace(/\W/g,'')}',1)"><div><b>${esc(i.nameEn)}</b> <span class="px">Q${i.quality}${i.needsVerification?'?':''}</span><small>${esc(i.nameEs)}: ${esc(i.summaryEs)}</small><details><summary>Ficha</summary>Pools: ${esc(i.pools.join(', '))}<br>Cambios: ${esc(JSON.stringify(i.stats))}<br>${esc(i.flags.join(', '))} ${esc(i.notesEs)}</details></div>${btn}</div>`;
+const mine=()=>run.items.map(k=>DB.find(i=>key(i)===k)).filter(Boolean);
+function calc(){const c=CH[run.c],it=mine(),has=f=>it.some(i=>i.flags.includes(f)),sum=k=>it.reduce((a,i)=>a+(i.stats[k]||0),0);
+let dm=c.m,cm=1,fm=c.x;it.forEach(i=>{const m=i.stats.damageMult;if(m){if(i.id===4||i.id===12)cm=Math.max(cm,m);else dm*=m}fm*=i.stats.fireMult||1});
+const dmg=(c.bd*Math.sqrt(Math.max(0,(sum('damageUp')+run.dmg)*1.2+1))+sum('damageFlat'))*dm*cm;
+let fr=rate(c.t+sum('tearsFlat'))+run.tears;if(!has('uncap'))fr=Math.min(fr,5);fr*=fm;
+const lost=!c.hp,hp={r:0,s:0,b:0,o:0,c:0};for(const[,n,k]of c.hp.matchAll(/(\d)([rsboc])/g))hp[k]+=+n;
+if(!lost){const k=hp.c?'c':c.n.includes('???')||c.n==='Tainted Forgotten'?'s':'r';hp[k]=Math.max(0,hp[k]+sum('hpRed')+run.hearts);hp.c=Math.min(hp.c,3)}
+const total=Object.values(hp).reduce((a,b)=>a+b,0),mantle=c.n==='The Lost'||it.some(i=>i.id===313),az=c.n.includes('Azazel');
+return{c,it,dmg,fr,speed:Math.min(2,c.s+sum('speed')+run.speed),hearts:hp,hp:total,luck:c.l+sum('luck'),has:f=>has(f)||(f==='brim'&&az),lost,mantle,fly:has('flight')||c.n.includes('Lost')||az}}
+function score(){const s=calc(),cl=v=>Math.max(0,Math.min(100,Math.round(v))),f=FP[run.f],n=x=>s.it.filter(i=>i.flags.includes(x)).length;
+const cov=(s.c.n.includes('Keeper')?1.8:1)+(s.has('homing')?.25:0)+(s.has('pierce')?.1:0)+(s.has('brim')||s.has('laser')?.2:0)+n('familiar')*.15;
+const dps=s.dmg*s.fr*cov,shields=n('shield')+(s.c.n==='The Lost'&&!s.it.some(i=>i.id===313)?1:0);
+const v=[cl(dps/(8+f*f*.9)*65),cl(s.hp*9+shields*20),cl(50+(s.speed-1)*130+(s.fly?20:0)),cl(20+n('reroll')*30+s.luck*4+s.it.reduce((a,i)=>a+(i.powerScore||0),0)/4)];
+const w=B[run.b];let p=v.reduce((a,x,i)=>a+x*w[i],0)/10;
+if(v[0]<50)p-=(50-v[0])*f/25;if(run.b==='Delirium'){if(s.speed<1)p-=10;if(!shields)p-=6}if(run.b==='Hush'&&!s.has('homing'))p-=4;
+return{s,v,p:Math.max(0,Math.min(99,Math.round(p)))}}
+const L=['Daño efectivo','Supervivencia','Movilidad','Escalado'];
+function results(){const{s,v,p}=score(),c=CH[0],low=v.indexOf(Math.min(...v)),ids=run.items;
+const delta=(a,b)=>`${a.toFixed(2)} <small>(${a-b>=0?'+':''}${(a-b).toFixed(2)})</small>`;
+const ch=s.c,have=x=>x?ids.includes('c'+x):false;
+const sy=SY.filter(([a,g])=>a[1]?a.every(have):have(a[0])&&!s.has('noexplode')).map(([a,g,t])=>`<div class="note ${g?'':'bad'}"><b>${a.filter(Boolean).map(x=>esc(DB.find(i=>key(i)==='c'+x)?.nameEn)).join(' + ')}</b><br>${t}</div>`).join('');
+const want=[i=>i.stats.damageMult>1||i.stats.damageUp||i.flags.includes('homing'),i=>i.flags.includes('shield'),i=>i.stats.speed>0||i.flags.includes('flight'),i=>i.flags.includes('reroll')||i.quality===4][low];
+const rec=DB.filter(i=>want(i)&&!ids.includes(key(i))).sort((a,b)=>b.quality-a.quality).slice(0,7);
+const banner=['Lágrimas espectrales:spectral','Perforantes:pierce','Teledirigidas:homing','Sin daño por explosiones:noexplode','Azufre:brim','Láser:laser','Cuchillo:knife','Explosivas:explosive','Defensa:shield','Sin bajadas:lock'].map(x=>x.split(':')).filter(x=>s.has(x[1])).map(x=>x[0]);if(s.fly)banner.unshift('Vuelo');
+return`<section><h3>Probabilidad vs ${esc(run.b)}</h3><div class="big">${p}%</div>${v.map((x,i)=>`${L[i]} ${x} (peso ${B[run.b][i]*10}%)<progress max="100" value="${x}"></progress>`).join('')}<div class="note">Tu punto débil: <b>${L[low].toLowerCase()}</b>. ${B[run.b][4]}</div><small>Heurística: suma ponderada, menos penalizaciones por poco daño en pisos avanzados. Delirium castiga además baja velocidad y falta de escudo.</small></section>
+<section><h3>Estadísticas</h3>${ch.rule?`<div class="note bad">${esc(ch.rule)}</div>`:''}<small>Inicial: ${esc(ch.start)}</small><p>Daño ${delta(s.dmg,ch.bd*ch.m)}Cadencia ${delta(s.fr,Math.min(5,rate(ch.t))*ch.x)}Velocidad ${delta(s.speed,ch.s)}Suerte ${delta(s.luck,ch.l)}Rango base ${ch.rg.toFixed(2)}<br>Vel. de disparo base ${ch.sh.toFixed(2)}</p><p>${Object.entries(s.hearts).map(([k,n])=>hearts(k,n)).join('')}${hearts('x',run.broken||0)}${s.mantle?hearts('m',1):''}${s.lost&&!s.mantle?'Sin corazones':''}</p><p>${banner.join(', ')}</p></section>
+<section><h3>Sinergias y peligros</h3>${sy||'Aún no hay combos detectados.'}<h3>Qué buscar</h3><p>${['Sala de Ángel o Diablo y Treasure','Sala de Ángel y Shop','Treasure y Secret','Secret Room y Ángel'][low]}</p>${rec.map(i=>card(i,'')).join('')}</section>`}
+const opt=(a,v)=>a.map(([x,t])=>`<option value="${esc(x)}" ${String(x)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
+function found(){const n=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),Q=n(tab?fq:q);
+return DB.filter(i=>n(i.nameEn+' '+i.nameEs+' '+i.summaryEs).includes(Q)&&(!tab||((ft===''||i.type===ft||String(i.quality)===ft)&&(!fp||i.pools.includes(fp))))).slice(0,tab?200:Q?8:0).map(i=>card(i,`<button data-add="${esc(key(i))}">+ Añadir a mi run</button>`)).join('')}
+function render(){save('isr',run);$('nav').innerHTML=['Run actual','Enciclopedia','Importar / Datos'].map((t,i)=>`<button class="${i===tab?'on':''}" data-tab="${i}">${t}</button>`).join('')+`<button data-a="snd">${sound?'🔊':'🔇'}</button>`;
+$('app').innerHTML=tab===0?`<section><h3>Tu run</h3><select data-r="c">${opt(CH.map((c,i)=>[i,c.n]),run.c)}</select><select data-r="f">${opt(FL.map((f,i)=>[i,f]),run.f)}</select><div class="marks">${Object.keys(B).map(b=>`<button class="mark ${b===run.b?'sel':''}" data-boss="${esc(b)}">${px(...ICON[b].slice(0,2),'',32)}<b>${esc(b)}</b><small>${ICON[b][2]}</small></button>`).join('')}</div>
+${[['hearts','Corazones extra'],['dmg','Daño extra (píldoras, jefes)'],['tears','Cadencia extra'],['speed','Velocidad extra'],['broken','Corazones rotos']].map(([k,t])=>`<label>${t}<input type="number" step=".1" data-r="${k}" value="${+run[k]||0}"></label>`).join('')}
+<input id="q" placeholder="Buscar ítem en inglés o español" value="${esc(q)}"><div id="list">${found()}</div>${mine().map(i=>card(i,`<button data-del="${esc(key(i))}">Quitar</button>`)).join('')}<button data-a="demo">Cargar ejemplo: Isaac vs Delirium</button> <button data-a="clear">Nueva run</button></section>${results()}`
+:tab===1?`<section style="grid-column:1/-1"><input id="q" placeholder="Nombre, efecto o palabra clave" value="${esc(fq)}"><select data-f="t">${opt([['','Todo tipo o calidad'],['passive','Pasivos'],['active','Activos'],['trinket','Trinkets'],['consumable','Consumibles'],...[0,1,2,3,4].map(x=>[x,'Calidad '+x])],ft)}</select><select data-f="p">${opt([['','Todas las pools'],...[...new Set(DB.flatMap(i=>i.pools))].map(x=>[x,x])],fp)}</select><div id="list">${found()}</div></section>`
+:`<section style="grid-column:1/-1"><h3>Importar o respaldar</h3><p>${DB.length} objetos. Pega un array JSON o sube un archivo; se fusiona por tipo e ID. Para una run guardada, pega el respaldo.</p><textarea id="json" rows="10"></textarea><input type="file" id="file" accept=".json"><button data-a="imp">Importar</button> <button data-a="exp">Generar respaldo</button><p id="msg"></p></section>`}
+function add(k){const i=DB.find(x=>key(x)===k);if(run.items.includes(k))return;if(CH[run.c].key==='Isaac T'&&i.type==='passive'&&mine().filter(x=>x.type==='passive').length>=8)return alert('Tainted Isaac: ya tienes 8 pasivos.');run.items.push(k);beep()}
+function beep(){if(!sound)return;ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type='square';g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.tab)tab=+d.tab;else if(d.boss)run.b=d.boss;else if(d.add)add(d.add);else if(d.del)run.items=run.items.filter(k=>k!==d.del);else if(d.a==='snd'){sound=!sound;beep()}
+else if(d.a==='demo')run={c:0,f:11,b:'Delirium',items:['c182','c4','c313','c3'],hearts:1,dmg:0,tears:0,speed:.1};
+else if(d.a==='clear')Object.assign(run,{items:[],f:0,broken:0,hearts:0,dmg:0,tears:0,speed:0});
+else if(d.a==='exp'){$('json').value=JSON.stringify({run,items:extra});return}
+else if(d.a==='imp'){try{const j=JSON.parse($('json').value),a=Array.isArray(j)?j:j.items||[],ok=a.filter(valid);extra=extra.concat(ok);build();extra=[...new Map(extra.map(i=>[key(i),i])).values()];save('isx',extra);if(j.run&&Array.isArray(j.run.items)&&CH[j.run.c]&&B[j.run.b]&&FL[j.run.f])run=j.run;save('isr',run);$('msg').textContent=`Importados ${ok.length}, rechazados ${a.length-ok.length}.`}catch{$('msg').textContent='JSON no válido: revisa comas y comillas.'}return}
+render()};
+document.onchange=e=>{const t=e.target,d=t.dataset;if(t.id==='file'){t.files[0]?.text().then(x=>$('json').value=x);return}if(d.r){run[d.r]=d.r==='b'?t.value:+t.value}else if(d.f){d.f==='t'?ft=t.value:fp=t.value}else return;render()};
+document.oninput=e=>{if(e.target.id!=='q')return;tab?fq=e.target.value:q=e.target.value;$('list').innerHTML=found()};
+build();render();
+</script></body></html>
